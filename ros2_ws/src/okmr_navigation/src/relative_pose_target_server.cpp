@@ -233,8 +233,14 @@ class RelativePoseTargetServer : public rclcpp::Node {
             relative_pose_target.translation.y = relative_translation.y;
         } Trying something diff */
 
-        relative_pose_target.translation.x = relative_translation.x * std::max(0.0, cos(yaw_error * M_PI / 180.0 )); // surely?
-        relative_pose_target.translation.y = relative_translation.y * std::max(0.0, cos(yaw_error * M_PI / 180.0 ));
+        relative_pose_target.translation.x = relative_translation.x;
+        relative_pose_target.translation.y = relative_translation.y;
+        double alignment_factor = cos(yaw_error * M_PI / 180.0);
+
+        if(alignment_factor >= 0.99) {
+            relative_pose_target.translation.x = 0.0;
+            relative_pose_target.translation.y = 0.0;
+        }
 
         relative_pose_target.rotation.x = (roll - current_eulers.x);
         relative_pose_target.rotation.y = (pitch - current_eulers.y);
