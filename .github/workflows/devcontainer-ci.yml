@@ -65,7 +65,6 @@ jobs:
             rosdep update
             
             rosdep install --from-paths . --ignore-src -y --rosdistro jazzy --skip-keys 'pcl xacro'
-            find . -type d -name stonefish_vendor -exec touch {}/COLCON_IGNORE \;
 
             echo "Building workspace..."
             ccache -z

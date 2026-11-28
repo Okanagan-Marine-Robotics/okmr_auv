@@ -1,12 +1,10 @@
 [submodule "ros2_ws/src/realsense-ros"]
 	path = ros2_ws/src/realsense-ros
 	url = https://github.com/IntelRealSense/realsense-ros
-[submodule "simulation/stonefish"]
-	path = third_party/stonefish
-	url = https://github.com/patrykcieslak/stonefish.git
-[submodule "ros2_ws/src/stonefish_ros2"]
-	path = ros2_ws/src/stonefish_ros2
-	url = https://github.com/patrykcieslak/stonefish_ros2.git
 [submodule "ros2_ws/src/tune_gui"]
 	path = ros2_ws/src/tune_gui
 	url = https://github.com/Okanagan-Marine-Robotics/tune_gui.git
+[submodule "ros2_ws/src/okmr_sim"]
+	path = ros2_ws/src/okmr_sim
+	url = https://github.com/Okanagan-Marine-Robotics/okmr_sim.git
+	branch = holoocean-hovering-auv

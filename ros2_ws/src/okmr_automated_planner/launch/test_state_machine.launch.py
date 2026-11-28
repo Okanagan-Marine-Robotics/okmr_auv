@@ -8,15 +8,11 @@ def generate_launch_description():
     automated_planning_dir = PathJoinSubstitution([FindPackageShare('okmr_automated_planner'), 'launch'])
     navigation_dir = PathJoinSubstitution([FindPackageShare('okmr_navigation'), 'launch'])
     controls_dir = PathJoinSubstitution([FindPackageShare('okmr_controls'), 'launch'])
-    stonefish_dir = PathJoinSubstitution([FindPackageShare('okmr_stonefish'), 'launch'])
+    sim_dir = PathJoinSubstitution([FindPackageShare('okmr_sim'), 'launch'])
 
     return LaunchDescription([
-        # Launch the Stonefish simulation
         IncludeLaunchDescription(
-            PathJoinSubstitution([stonefish_dir, 'sim.launch.py']),
-            launch_arguments={
-                'scenario_name': 'simple.scn',
-            }.items()
+            PathJoinSubstitution([sim_dir, 'sim.launch.py']),
         ),
 
         # Launch the full control stack

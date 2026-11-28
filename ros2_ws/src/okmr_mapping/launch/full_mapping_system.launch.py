@@ -22,10 +22,10 @@ def generate_launch_description():
             }
         ],
         remappings=[
-            ("/rgb", "/camera/camera/color/image_raw"),
-            ("/depth", "/camera/camera/depth/image_rect_raw"),
+            ("/rgb", "/ogopogo/front/color/image_raw"),
+            ("/depth", "/ogopogo/front/depth/image_rect_raw"),
             ("/mask", "/labeled_image"),
-            ("/camera_info", "/camera/camera/depth/camera_info"),
+            ("/camera_info", "/ogopogo/front/depth/camera_info"),
             ("/pointcloud", "/camera1/pointcloud"),
         ],
     )
@@ -44,9 +44,9 @@ def generate_launch_description():
             }
         ],
         remappings=[
-            ("/rgb", "/camera2/camera2/image_raw"),
-            ("/depth", "/camera2/camera2/image_depth"),
-            ("/camera_info", "/camera2/camera2/depth_camera_info"),
+            ("/rgb", "/ogopogo/bottom/color/image_raw"),
+            ("/depth", "/ogopogo/bottom/depth/image_rect_raw"),
+            ("/camera_info", "/ogopogo/bottom/depth/camera_info"),
             ("/pointcloud", "/camera2/pointcloud"),
         ],
     )

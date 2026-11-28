@@ -41,6 +41,6 @@
         "--gpus", "all",
         "-e", "DISPLAY=${env:DISPLAY}"
     ],
-    "postCreateCommand": "sudo rosdep init || true && rosdep update && sudo apt-get update && rosdep install --from-paths . --ignore-src -y --rosdistro $ROS_DISTRO --skip-keys 'pcl xacro' && sudo chown -R $(whoami) . && find . -type d -name stonefish_vendor -exec touch {}/COLCON_IGNORE \\;",
+    "postCreateCommand": "sudo rosdep init || true && rosdep update && sudo apt-get update && rosdep install --from-paths . --ignore-src -y --rosdistro $ROS_DISTRO --skip-keys 'pcl xacro' && sudo chown -R $(whoami) .",
     "updateContentCommand": "colcon build --symlink-install --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
 }

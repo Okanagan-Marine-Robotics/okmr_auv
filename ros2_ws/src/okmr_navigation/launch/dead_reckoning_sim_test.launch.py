@@ -8,11 +8,10 @@ from launch.substitutions import PathJoinSubstitution
 def generate_launch_description():
 
     return LaunchDescription([
-        # Launch the Stonefish simulation
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource([
                 PathJoinSubstitution([
-                    FindPackageShare('okmr_stonefish'),
+                    FindPackageShare('okmr_sim'),
                     'launch',
                     'sim.launch.py'
                 ])
@@ -26,7 +25,7 @@ def generate_launch_description():
             executable='dead_reckoning',
             output='screen',
             remappings=[
-                ('/imu', '/camera1/camera1/imu'),
+                ('/imu', '/ogopogo/front/imu'),
             ]
         ),
         

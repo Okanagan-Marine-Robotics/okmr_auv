@@ -44,23 +44,15 @@ RUN apt-get update && apt-get install -y \
     ros-$ROS_DISTRO-cv-bridge \
     ros-$ROS_DISTRO-diagnostic-updater \
     ros-$ROS_DISTRO-xacro \
+    libvulkan1 \
+    python3-numpy \
     && pip3 install --break-system-packages --ignore-installed onnx onnxruntime ultralytics \
     && pip3 uninstall -y setuptools --break-system-packages \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Build and Install Stonefish Globally
-WORKDIR /tmp
-RUN git clone https://github.com/patrykcieslak/Stonefish.git \
-    && cd Stonefish \
-    && git checkout 7d52673791834caa743907dde83a1949134ef2f0 \
-    && mkdir build && cd build \
-    && cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local \
-    && make -j$(nproc) \
-    && make install \
-    && mkdir -p /usr/local/share/Stonefish \
-    && find .. -type d -name "fonts" -exec cp -r {} /usr/local/share/Stonefish/ \; \
-    && cp -r ../Library/shaders /usr/local/share/Stonefish/ \
-    && cd /tmp && rm -rf Stonefish
+# HoloOcean's client and Ocean worlds are installed by okmr_sim/scripts/install_holoocean.sh.
+# They are not baked into the image: the client repo is private to Epic-linked GitHub
+# accounts, and the world package is several gigabytes.
 
 # Initialize rosdep
 RUN rosdep init || true

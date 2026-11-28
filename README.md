@@ -20,13 +20,13 @@ specific area of the system. For example:
 * `okmr_controls`: PID related code
 * `okmr_navigation`: Navigation and movement coordination
 * `okmr_automated_planner`: High level decision making state machines
-* `stonefish_vendor`: A wrapper ensuring the simulator builds
+* `okmr_sim`: HoloOcean simulator bridge (submodule)
 
 Check the specific README.md files inside each package for more details.
 
 ## Getting Started
 
-We use **VS Code Devcontainers** to manage dependencies. This ensures a consistent environment without manual installation of ROS 2 or Stonefish on your host.
+We use **VS Code Devcontainers** to manage dependencies. This ensures a consistent environment without manual installation of ROS 2 on your host. HoloOcean is installed separately because its client repository is private to Epic-linked GitHub accounts.
 
 ### Prerequisites
 
@@ -34,7 +34,9 @@ We use **VS Code Devcontainers** to manage dependencies. This ensures a consiste
 2. **Docker Desktop**: [Download here](https://www.docker.com/products/docker-desktop/)
 3. **VS Code Dev Containers Extension**: Install `ms-vscode-remote.remote-containers` from the VS Code Marketplace.
 
-### GPU Acceleration Setup (For Stonefish)
+### GPU Acceleration Setup (For HoloOcean)
+
+HoloOcean renders with Vulkan. A dedicated GPU is required even when the viewport is hidden. The no-gpu devcontainer can build the workspace, but it cannot run the simulator.
 
 #### Windows Users (WSL 2)
 
@@ -68,8 +70,6 @@ code .
 
 * Press `F1` and select **"Dev Containers: Reopen in Container"**.
 
-*Note: The first launch will take a few minutes as it compiles the Stonefish simulator into the Docker image.*
-
 3. **Build the Workspace**:
 Inside the VS Code integrated terminal:
 ```bash
@@ -79,6 +79,11 @@ colcon build --symlink-install
 # Source the environment
 source install/setup.bash
 
+```
+
+4. **Install HoloOcean** (once per machine, after linking GitHub to an Epic Games account):
+```bash
+ros2_ws/src/okmr_sim/scripts/install_holoocean.sh
 ```
 
 #### Linux Users
@@ -99,8 +104,6 @@ code .
 
 * Press `F1` and select **"Dev Containers: Reopen in Container"**.
 
-*Note: The first launch will take a few minutes as it compiles the Stonefish simulator into the Docker image.*
-
 3. **Build the Workspace**:
 Inside the VS Code integrated terminal:
 ```bash
@@ -112,10 +115,12 @@ source install/setup.bash
 
 ```
 
+4. **Install HoloOcean** (once per machine, after linking GitHub to an Epic Games account):
+```bash
+ros2_ws/src/okmr_sim/scripts/install_holoocean.sh
+```
 
 ### Running the Simulator
-
-To verify the build, launch the Stonefish simulator.
 
 1. **Source the Workspace**:
 ```bash
@@ -125,7 +130,7 @@ source install/setup.bash
 
 2. **Launch Command:**
 ```bash
-ros2 launch okmr_stonefish sim.launch.py scenario_name:=simple.scn
+ros2 launch okmr_sim sim.launch.py
 
 ```
 
