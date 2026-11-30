@@ -1,5 +1,6 @@
 #include <tf2/LinearMath/Quaternion.h>
 #include <tf2_ros/buffer.h>
+#include <tf2_ros/transform_broadcaster.h>
 #include <tf2_ros/transform_listener.h>
 
 #include <chrono>
@@ -71,6 +72,7 @@ class DeadReckoningNode : public rclcpp::Node {
     // TF2 for coordinate transforms
     std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
     std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
+    std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
     std::string base_frame_id_ = "base_link";
 
     DeadReckoningNode () : Node ("dead_reckoning_node") {
@@ -145,6 +147,7 @@ class DeadReckoningNode : public rclcpp::Node {
         // Initialize TF2
         tf_buffer_ = std::make_unique<tf2_ros::Buffer> (this->get_clock ());
         tf_listener_ = std::make_shared<tf2_ros::TransformListener> (*tf_buffer_);
+        tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster> (*this);
 
         // Parameter callback
         param_callback_handle_ = this->add_on_set_parameters_callback (
@@ -577,6 +580,15 @@ class DeadReckoningNode : public rclcpp::Node {
 
         // Publish all state estimates
         pose_publisher->publish (current_pose);
+
+        geometry_msgs::msg::TransformStamped map_to_base;
+        map_to_base.header = current_pose.header;
+        map_to_base.child_frame_id = base_frame_id_;
+        map_to_base.transform.translation.x = current_pose.pose.position.x;
+        map_to_base.transform.translation.y = current_pose.pose.position.y;
+        map_to_base.transform.translation.z = current_pose.pose.position.z;
+        map_to_base.transform.rotation = current_pose.pose.orientation;
+        tf_broadcaster_->sendTransform (map_to_base);
 
         // convert all angular values to degrees from radians
         geometry_msgs::msg::TwistStamped twist_degrees = current_twist;

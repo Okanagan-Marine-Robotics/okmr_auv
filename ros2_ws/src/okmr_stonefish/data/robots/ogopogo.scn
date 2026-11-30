@@ -87,7 +87,7 @@
 
     <sensor name="FrontDepthCamera_D455" type="depthcamera" rate="15.0">
         <specs resolution_x="640" resolution_y="480" horizontal_fov="80.0" depth_min="0.1" depth_max="7.0"/>
-        <noise depth="0.02"/>
+        <noise depth="0.005"/>
         <origin xyz="0.22 0.0 0.0" rpy="1.57 0.0 1.57"/>
         <link name="Base"/>
         <ros_publisher topic="/stonefish/front_depth_camera/depth" />
@@ -95,7 +95,7 @@
 
     <sensor name="DownDepthCamera_D405" type="depthcamera" rate="15.0">
         <specs resolution_x="640" resolution_y="480" horizontal_fov="80.0" depth_min="0.01" depth_max="7.0"/>
-        <noise depth="0.02"/>
+        <noise depth="0.005"/>
         <origin xyz="-0.025 0.0 0.05" rpy="0.78 0.0 1.57"/>
         <link name="Base"/>
         <ros_publisher topic="/stonefish/down_depth_camera/depth" />

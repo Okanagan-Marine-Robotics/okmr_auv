@@ -1,9 +1,11 @@
+#include <pcl/filters/voxel_grid_label.h>
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
 #include <pcl_conversions/pcl_conversions.h>
 
 #include <cv_bridge/cv_bridge.hpp>
 #include <opencv2/core/core.hpp>
+#include <opencv2/imgproc.hpp>
 #include <sstream>
 #include <vector>
 
@@ -66,6 +68,9 @@ class DepthProjectionNode : public rclcpp::Node {
     bool camera_info_received_;
     bool use_rgb_;
     bool use_mask_;
+    std::string frame_id_;
+    float leaf_size_;
+    int median_kernel_;
 };
 
 DepthProjectionNode::DepthProjectionNode ()
@@ -79,6 +84,15 @@ DepthProjectionNode::DepthProjectionNode ()
     min_dist_ = this->get_parameter ("min_dist").as_double ();
     use_rgb_ = this->get_parameter ("use_rgb").as_bool ();
     use_mask_ = this->get_parameter ("use_mask").as_bool ();
+    // Empty = use the depth image's frame_id.
+    frame_id_ = this->declare_parameter ("frame_id", std::string (""));
+    leaf_size_ = this->declare_parameter ("leaf_size", 0.0);
+    // 16-bit depth: OpenCV only supports kernel 3 or 5. 0 disables.
+    median_kernel_ = this->declare_parameter ("median_kernel", 0);
+    if (median_kernel_ > 1 && median_kernel_ != 3 && median_kernel_ != 5) {
+        RCLCPP_WARN (this->get_logger (), "median_kernel must be 3 or 5, disabling");
+        median_kernel_ = 0;
+    }
 
     cloud_publisher_ = this->create_publisher<sensor_msgs::msg::PointCloud2> ("/pointcloud", 10);
     camera_info_sub_ = this->create_subscription<sensor_msgs::msg::CameraInfo> (
@@ -186,6 +200,9 @@ pcl::PointCloud<pcl::PointXYZRGBL>::Ptr DepthProjectionNode::projectDepthImage (
     const sensor_msgs::msg::Image* depth_msg, const sensor_msgs::msg::Image* rgb_msg,
     const sensor_msgs::msg::Image* mask_msg) {
     cv::Mat depth_img = cv_bridge::toCvCopy (*depth_msg)->image;
+    if (median_kernel_ > 1) {
+        cv::medianBlur (depth_img, depth_img, median_kernel_);
+    }
     cv::Mat rgb_img, mask_img;
 
     if (rgb_msg) {
@@ -221,8 +238,8 @@ pcl::PointCloud<pcl::PointXYZRGBL>::Ptr DepthProjectionNode::projectDepthImage (
     const int h = depth_img.rows;
 
     pcl::PointCloud<pcl::PointXYZRGBL>::Ptr cloud (new pcl::PointCloud<pcl::PointXYZRGBL>);
-    cloud->header.frame_id = "map";  // add "base_link" back in once publishing tf2 transform
-    cloud->header.stamp = pcl_conversions::toPCL (this->now ());
+    cloud->header.frame_id = frame_id_.empty () ? depth_msg->header.frame_id : frame_id_;
+    cloud->header.stamp = pcl_conversions::toPCL (depth_msg->header.stamp);
     cloud->is_dense = true;
     cloud->points.reserve (w * h);
 
@@ -255,6 +272,17 @@ pcl::PointCloud<pcl::PointXYZRGBL>::Ptr DepthProjectionNode::projectDepthImage (
 
     cloud->width = cloud->points.size ();
     cloud->height = 1;
+
+    if (leaf_size_ > 0.0f) {
+        pcl::PointCloud<pcl::PointXYZRGBL>::Ptr downsampled (
+            new pcl::PointCloud<pcl::PointXYZRGBL>);
+        pcl::VoxelGridLabel vg;
+        vg.setInputCloud (cloud);
+        vg.setLeafSize (leaf_size_, leaf_size_, leaf_size_);
+        vg.filter (*downsampled);
+        for (auto& p : downsampled->points) p.a = 255;
+        return downsampled;
+    }
 
     return cloud;
 }
