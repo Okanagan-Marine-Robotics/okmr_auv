@@ -41,4 +41,28 @@ def generate_launch_description():
                 'base_link','Robot/IMU'
             ]
         ),
+
+        # Depth camera mounts from ogopogo.scn
+        Node(
+            package='tf2_ros',
+            executable='static_transform_publisher',
+            name='front_depth_camera_to_base_link',
+            arguments=[
+                '--x', '0.22', '--y', '0', '--z', '0',
+                '--yaw', '0', '--pitch', '0', '--roll', '0',
+                '--frame-id', 'base_link',
+                '--child-frame-id', 'Robot/FrontDepthCamera_D455',
+            ]
+        ),
+        Node(
+            package='tf2_ros',
+            executable='static_transform_publisher',
+            name='down_depth_camera_to_base_link',
+            arguments=[
+                '--x', '-0.025', '--y', '0', '--z', '-0.05',
+                '--yaw', '0', '--pitch', '0.78', '--roll', '0',
+                '--frame-id', 'base_link',
+                '--child-frame-id', 'Robot/DownDepthCamera_D405',
+            ]
+        ),
     ])
