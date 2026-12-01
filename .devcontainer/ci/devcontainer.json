@@ -3,7 +3,7 @@
     "privileged": true,
     "build": {
         "dockerfile": "../Dockerfile",
-        "context": "..",
+        "context": "../../..",
         "args": {
             "USERNAME": "okmr",
             "ROS_DISTRO": "jazzy"
