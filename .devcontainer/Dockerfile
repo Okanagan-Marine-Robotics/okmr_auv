@@ -17,6 +17,8 @@ RUN groupadd --gid $USER_GID $USERNAME \
     && chmod 0440 /etc/sudoers.d/$USERNAME \
     && rm -rf /var/lib/apt/lists/*
 
+COPY requirements/dev.txt /tmp/dev.txt
+
 # Install system packages and ROS dependencies
 RUN apt-get update && apt-get install -y \
     python3-pip \
