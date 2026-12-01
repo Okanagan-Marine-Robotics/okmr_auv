@@ -3,7 +3,7 @@
     "privileged": true,
     "remoteUser": "okmr",
     "build": {
-        "context": "../../..",
+        "context": "../..",
         "dockerfile": "../Dockerfile",
         "args": {
             "USERNAME": "okmr",
