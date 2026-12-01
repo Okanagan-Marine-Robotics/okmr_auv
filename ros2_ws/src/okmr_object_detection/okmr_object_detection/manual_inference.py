@@ -1,37 +1,48 @@
-import argparse
-import onnxruntime as ort
-import numpy as np
-import cv2
 import os
-import torch
+import time
+import cv2
+import argparse
+import numpy as np
+import onnxruntime as ort
+import cv2.typing as cvt
+import numpy.typing as npt
 
+from typing import Any
 
-def sigmoid(x):
+CLASS_LABELS = {
+    0: "Gate"
+}
+
+def _sigmoid(x: npt.NDArray[Any]):
     return 1 / (1 + np.exp(-x))
 
 
 class YOLOSegONNX:
-    def __init__(self, onnx_path, providers=None):
+    def __init__(self, onnx_path : str, 
+            providers: list[str | tuple[str, dict[str, Any]]] | None = None
+        ) -> None:
         if not os.path.isfile(onnx_path):
             raise FileNotFoundError(f"ONNX model not found: {onnx_path}")
         self.session = ort.InferenceSession(
             onnx_path,
-            providers=[
-                "TensorrtExecutionProvider",
+            providers=providers or [
+                ("TensorrtExecutionProvider", {"trt_fp16_enable": True,
+                                   "trt_engine_cache_enable": True,
+                                   "trt_engine_cache_path": "trt_cache"}),
                 "CUDAExecutionProvider",
                 "CPUExecutionProvider",
             ],
         )
 
         # Inspect output names & shapes
-        outs = self.session.get_outputs()
+        outs: list[Any] = self.session.get_outputs()
         names_shapes = [(o.name, o.shape) for o in outs]
         print("== ONNX outputs ==")
         for n, s in names_shapes:
             print(f"  {n:<30} shape={s}")
 
         # Single-input name
-        self.input_name = self.session.get_inputs()[0].name
+        self.input_name: str = self.session.get_inputs()[0].name
 
         # Branch: 3-output seg vs 2-output raw+proto
         if len(outs) == 3:
@@ -54,7 +65,9 @@ class YOLOSegONNX:
         else:
             raise ValueError(f"Expected 2 or 3 outputs, got: {names_shapes}")
 
-    def preprocess(self, img_path, input_size=640):
+    def preprocess(
+            self, img_path : str, input_size : int =640
+        ) -> tuple[npt.NDArray[Any], cvt.MatLike, float, int, int]:
         img0 = cv2.imread(img_path)
         if img0 is None:
             raise ValueError(f"Could not load image: {img_path}")
@@ -75,19 +88,10 @@ class YOLOSegONNX:
         return np.expand_dims(img, 0), img0, scale, left, top
 
     def postprocess(
-        self,
-        det,
-        coefs,
-        proto,
-        orig_img,
-        scale,
-        pad_x,
-        pad_y,
-        conf_thresh=0.25,
-        mask_thresh=0.5,
-        debug=False,
-        top_k=None,
-    ):
+        self, det: npt.NDArray[Any], coefs: npt.NDArray[Any], proto: npt.NDArray[Any],
+        orig_img: cvt.MatLike, scale: float, pad_x: int, pad_y: int, conf_thresh: float = 0.25,
+        mask_thresh: float = 0.5, top_k: int | None = None,
+    ) -> cvt.MatLike:
 
         # det:   (1, N, 6) → [x1,y1,x2,y2,conf,cls]
         # coefs: (1, N, M)
@@ -96,32 +100,22 @@ class YOLOSegONNX:
         coefs = coefs[0]
         proto = proto[0]  # (M, Hp, Wp)
 
-        if debug:
-            print(f"DEBUG: det shape: {det.shape}")
-            print(f"DEBUG: coefs shape: {coefs.shape}")
-            print(f"DEBUG: proto shape: {proto.shape}")
-            print(
-                f"DEBUG: confidence scores range: {det[:, 4].min():.4f} - {det[:, 4].max():.4f}"
-            )
-            print(f"DEBUG: total detections before filtering: {len(det)}")
-
         # filter by conf
         scores = det[:, 4]
         keep = scores > conf_thresh
         det_filtered = det[keep]
         coefs_filtered = coefs[keep]
 
-        if debug:
+        print(
+            f"detections after confidence filtering ({conf_thresh}): {len(det_filtered)}"
+        )
+        if len(det_filtered) > 0:
             print(
-                f"DEBUG: detections after confidence filtering ({conf_thresh}): {len(det_filtered)}"
+                f"top 5 confidence scores: {sorted(det_filtered[:, 4], reverse=True)[:5]}"
             )
-            if len(det_filtered) > 0:
-                print(
-                    f"DEBUG: top 5 confidence scores: {sorted(det_filtered[:, 4], reverse=True)[:5]}"
-                )
-                print(
-                    f"DEBUG: class IDs found: {np.unique(det_filtered[:, 5].astype(int))}"
-                )
+            print(
+                f"class IDs found: {np.unique(det_filtered[:, 5].astype(int))}"
+            )
 
         # Apply top-k filtering if specified
         if top_k is not None and len(det_filtered) > top_k:
@@ -130,19 +124,12 @@ class YOLOSegONNX:
             det_filtered = det_filtered[conf_indices]
             coefs_filtered = coefs_filtered[conf_indices]
 
-            if debug:
-                print(f"DEBUG: Keeping only top {top_k} most confident detections")
-                print(f"DEBUG: Top {top_k} confidence scores: {det_filtered[:, 4]}")
+            print(f"keeping only top {top_k} most confident detections")
+            print(f"top {top_k} confidence scores: {det_filtered[:, 4]}")
 
         # If no detections, return original image with debug info
         if len(det_filtered) == 0:
-            if debug:
-                print("DEBUG: No detections found! Returning original image.")
-                # Show top 10 confidence scores even below threshold
-                top_indices = np.argsort(scores)[-10:][::-1]
-                print("DEBUG: Top 10 confidence scores (even below threshold):")
-                for i, idx in enumerate(top_indices):
-                    print(f"  {i+1}: conf={scores[idx]:.4f}, class={int(det[idx, 5])}")
+            print("no detections found! Returning original image.")
             return orig_img
 
         # decode masks
@@ -163,23 +150,17 @@ class YOLOSegONNX:
             y2 = int((y2 - pad_y) / scale)
 
             # draw bbox & label
-            label = f"{int(cls)} {conf:.2f}"
+            label = f"{CLASS_LABELS[int(cls)]} {conf:.2f}"
             cv2.rectangle(out, (x1, y1), (x2, y2), (0, 255, 0), 2)
             cv2.putText(
                 out, label, (x1, y1 - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1
             )
 
-            # # mask
-            # mask_logit = masks[i]
-            # mask = sigmoid(mask_logit)
-            # mask = cv2.resize(mask, (W0, int(H0)))
-            # bin_mask = (mask > mask_thresh).astype(np.uint8) * 255
-            # mask
-            mask = sigmoid(masks[i])
+            mask = _sigmoid(masks[i])
             # proto is in letterboxed input space (stride 4): upsample to input as shown online
             # size, strip the letterbox padding, then resize to original image
             in_w, in_h = Wp * 4, Hp * 4
-            mask = cv2.resize(mask, (in_w, in_h))
+            mask: cvt.MatLike = cv2.resize(mask, (in_w, in_h))
             top, left = int(round(pad_y)), int(round(pad_x))
             bottom = int(round(pad_y + H0 * scale))
             right = int(round(pad_x + W0 * scale))
@@ -198,46 +179,26 @@ class YOLOSegONNX:
             colored[:, :, 1] = bin_mask
             out = cv2.addWeighted(out, 1.0, colored, 0.5, 0)
 
-            if debug:
-                print(
-                    f"DEBUG: Detection {i+1}: bbox=({x1},{y1},{x2},{y2}), conf={conf:.4f}, class={int(cls)}"
-                )
+            print(
+                f"detection {i+1}: bbox=({x1},{y1},{x2},{y2}), conf={conf:.4f}, class={int(cls)}"
+            )
 
         return out
 
-
-    def infer(
-        self,
-        img_path,
-        img_size=640,
-        conf_thresh=0.25,
-        mask_thresh=0.5,
-        show=True,
-        save_path=None,
-        debug=False,
-        top_k=None,
-    ):
-
+    def generate_mask(
+        self, img_path: str, img_size: int = 640, conf_thresh: float = 0.25, mask_thresh: float= 0.5,
+        show: bool = True, save_path: bool | None = None, top_k: int | None = None,
+    ) ->  cvt.MatLike:
+        start_time = time.perf_counter()
         inp, orig, scale, pad_x, pad_y = self.preprocess(img_path, img_size)
 
-        if debug:
-            print(f"DEBUG: Input shape: {inp.shape}")
-            print(f"DEBUG: Original image shape: {orig.shape}")
-            print(f"DEBUG: Scale factor: {scale}")
-            print(f"DEBUG: Padding: x={pad_x}, y={pad_y}")
-
-        outs = self.session.run(None, {self.input_name: inp})
+        outs: list[npt.NDArray[Any]] = self.session.run(None, {self.input_name: inp})
 
         if self.mode_2out:
             # TWO-output model: outs[0]=raw_preds (1,C,N), outs[1]=proto
             raw_preds, proto = outs
-            _, C, N = raw_preds.shape
+            _, C, _ = raw_preds.shape
             M = proto.shape[1]
-
-            if debug:
-                print(f"DEBUG: Raw predictions shape: {raw_preds.shape}")
-                print(f"DEBUG: Proto shape: {proto.shape}")
-                print(f"DEBUG: C={C}, N={N}, M={M}")
 
             # transpose raw → (1,N,C)
             raw = raw_preds.transpose(0, 2, 1)
@@ -251,14 +212,11 @@ class YOLOSegONNX:
                 C - 5 - M
             )  # Total channels - bbox(4) - objectness(1) - mask_coeffs(M)
 
-            if debug:
-                print(f"DEBUG: Calculated number of classes: {num_classes}")
+            print(f"Calculated number of classes: {num_classes}")
 
             # Handle case where num_classes <= 0
             if num_classes <= 0:
-                print(
-                    f"WARNING: Calculated num_classes={num_classes}, treating as single class model"
-                )
+                print(f"WARNING: Calculated num_classes={num_classes}, treating as single class model")
                 # For single class models, use objectness as class score
                 cls_scores = obj_conf  # Use objectness as class confidence
                 cls_id = np.zeros_like(obj_conf)  # Class 0 for all detections
@@ -267,24 +225,13 @@ class YOLOSegONNX:
                 cls_scores = raw[..., 5 : 5 + num_classes]
                 mask_coefs = raw[..., 5 + num_classes :]
 
-                if debug:
-                    print(f"DEBUG: cls_scores shape: {cls_scores.shape}")
-                    print(f"DEBUG: mask_coefs shape: {mask_coefs.shape}")
-                    if cls_scores.size > 0:
-                        print(
-                            f"DEBUG: cls_scores range: {cls_scores.min():.4f} - {cls_scores.max():.4f}"
-                        )
-
                 # Get best class
                 cls_id = np.expand_dims(cls_scores.argmax(-1), axis=-1)
                 cls_conf = np.expand_dims(cls_scores.max(-1), axis=-1)
                 # Use combined confidence
                 obj_conf = obj_conf * cls_conf
 
-            if debug:
-                print(
-                    f"DEBUG: obj_conf range: {obj_conf.min():.4f} - {obj_conf.max():.4f}"
-                )
+            print(f"obj_conf range: {obj_conf.min():.4f} - {obj_conf.max():.4f}")
 
             # decode xywh - keep same dimensions by using expand_dims
             xc, yc, w, h = (
@@ -310,27 +257,18 @@ class YOLOSegONNX:
             det, coefs, proto = outs[0], outs[1], outs[2]
 
         result = self.postprocess(
-            det,
-            coefs,
-            proto,
-            orig,
-            scale,
-            pad_x,
-            pad_y,
-            conf_thresh,
-            mask_thresh,
-            debug=debug,
-            top_k=top_k,
+            det, coefs, proto, orig, scale, pad_x, pad_y, conf_thresh, mask_thresh, top_k=top_k,
         )
 
         if save_path:
             cv2.imwrite(save_path, result)
-            print(f"Saved: {save_path}")
+            print(f"Saved image: {save_path}")
         if show:
             cv2.imshow("YOLOv11‑Seg ONNX", result)
             cv2.waitKey(0)
             cv2.destroyAllWindows()
-
+            
+        print(f"generated mask in {time.perf_counter() - start_time} ms")
         return result
 
 
@@ -357,19 +295,17 @@ if __name__ == "__main__":
         default=None,
         help="Show only top K most confident detections (e.g., 5)",
     )
-    parser.add_argument("--no-show", action="store_true")
+    parser.add_argument("--show", action="store_true")
     parser.add_argument("--save", help="Optional output path")
-    parser.add_argument("--debug", action="store_true", help="Enable debug output")
     args = parser.parse_args()
 
-    inferer = YOLOSegONNX(args.model)
-    inferer.infer(
+    model = YOLOSegONNX(args.model)    
+    model.generate_mask(
         img_path=args.image,
         img_size=args.img_size,
         conf_thresh=args.conf_thresh,
         mask_thresh=args.mask_thresh,
-        show=not args.no_show,
+        show=bool(args.show),
         save_path=args.save,
-        debug=args.debug,
         top_k=args.top_k,
     )

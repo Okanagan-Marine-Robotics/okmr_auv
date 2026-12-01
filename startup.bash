@@ -29,6 +29,7 @@ case $response in
             libopengl-dev \
             python3-scipy \
             python3-transitions \
+            python3-pip \
             librealsense2 \
             librealsense2-dev \
             librealsense2-gl \
@@ -41,6 +42,12 @@ case $response in
             ros-jazzy-diagnostic-updater \
             ros-jazzy-xacro \
             ros-jazzy-foxglove-bridge
+
+        repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+        for req in "$repo_root"/requirements/okmr*.txt; do
+            [ -f "$req" ] || continue
+            python3 -m pip install --system-site-packages -r "$req" || exit 1
+        done
 
         # Build and install Stonefish from source
         cd /tmp
