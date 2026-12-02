@@ -7,9 +7,10 @@ finding_gate:
 
   transitions:
     - { trigger: initializing_done, source: initializing, dest: scanning_cw}
-    - { trigger: resume_scan, source: '*', dest: scanning_cw}
+    - { trigger: resume_scan, source: following_detection, dest: scanning_cw}
     - { trigger: scanning_cw_done, source: scanning_cw, dest: scanning_ccw }
     - { trigger: scanning_ccw_done, source: scanning_ccw, dest:  scanning_cw}
-    - { trigger: follow_detection, source: '*', dest:  following_detection}
+    - { trigger: follow_detection, source: scanning_cw, dest:  following_detection}
+    - { trigger: follow_detection, source: scanning_ccw, dest:  following_detection}
     - { trigger: following_detection_done, source: following_detection, dest: done }
     

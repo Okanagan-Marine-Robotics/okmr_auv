@@ -3,7 +3,7 @@ root:
     - { name: initializing, timeout: 30} #if initialization is taking too long we should abort
     - { name: waiting_for_mission_start} 
     - { name: enabling_subsystems}
-    - { name: sinking, timeout: 30}
+    - { name: sinking_start, timeout: 30}
     #- { name: finding_gate, config_path: "task_state_machines/finding_gate.yaml" }
     - { name: doing_gate_task, config_path: "task_state_machines/doing_gate_task.yaml", timeout: 90 }
     #- { name: finding_slalom_marker, config_path: "task_state_machines/finding_marker.yaml", timeout: 60}
@@ -15,9 +15,9 @@ root:
   transitions:
     - { trigger: initialized, source: initializing, dest: waiting_for_mission_start}
     - { trigger: mission_start_received, source: waiting_for_mission_start, dest: enabling_subsystems }
-    - { trigger: enabling_subsystems_done, source: enabling_subsystems, dest: sinking }
-    #- { trigger: sinking_done, source: sinking, dest: finding_gate }
-    - { trigger: sinking_done, source: sinking, dest: doing_gate_task }
+    - { trigger: enabling_subsystems_done, source: enabling_subsystems, dest: sinking_start }
+    #- { trigger: sinking_start_done, source: sinking_start, dest: finding_gate }
+    - { trigger: sinking_start_done, source: sinking_start, dest: doing_gate_task }
     #- { trigger: finding_gate_done, source: finding_gate, dest: doing_gate_task }
     - { trigger: doing_gate_task_done, source: doing_gate_task, dest: surfacing }
     #- { trigger: doing_gate_task_done, source: doing_gate_task, dest: finding_slalom_marker }
@@ -27,5 +27,5 @@ root:
     #- { trigger: doing_dropper_task_done, source: doing_dropper_task, dest:  surfacing} 
       # hopefully will add doing_torpedo, or at the very least surface inside the octogon
       # feasibility TBD at comp
-    - { trigger: surfacing_done, source: surfacing, dest: waiting_for_mission_start }
+    - { trigger: surfacing_done, source: surfacing, dest: done }
 
