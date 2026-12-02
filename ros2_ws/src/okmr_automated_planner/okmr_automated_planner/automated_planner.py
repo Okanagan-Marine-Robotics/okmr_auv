@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import rclpy
-import threading
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from okmr_automated_planner.state_machine_factory import StateMachineFactory
@@ -63,10 +62,9 @@ def main():
     #dot_graph = robot.get_graph()
     #dot_graph.draw('auv_fsm.dot', prog='dot')
 
-    threading.Thread(target=root_state_machine.initialize, daemon=True).start()
-    master_node.get_logger().info(make_green_log("Started root state machine"))
-    master_done = False
     try:
+        root_state_machine.initialize()
+        master_node.get_logger().info(make_green_log("Started root state machine"))
         while rclpy.ok() and not root_state_machine.is_aborted() and not root_state_machine.is_done():
             rclpy.spin_once(master_node, timeout_sec=0.1)
     except Exception as e:

@@ -28,7 +28,11 @@ class DoingGateTaskStateMachine(BaseStateMachine):
             
     def on_enter_initializing(self):
         self.queued_method = self.initialized
-        pass
+
+    def on_enter_finding_gate(self):
+        self.start_current_state_sub_machine(
+            success_callback=self.finding_gate_done, fail_callback=self.abort
+        )
 
     def on_enter_approaching_gate(self):
         movement_msg = MovementCommand()

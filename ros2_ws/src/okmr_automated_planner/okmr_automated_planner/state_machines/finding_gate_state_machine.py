@@ -112,10 +112,10 @@ class FindingGateStateMachine(BaseStateMachine):
 
     def detection_callback(self, msg):
         """Process incoming bounding box detections"""
+        if self.state not in ("scanning_cw", "scanning_ccw", "following_detection"):
+            return
         if msg.box_width < self.min_box_size_pixels or msg.box_height < self.min_box_size_pixels:
             return
-        
-        center_x, center_y = self.get_bbox_center(msg)
         
         if (msg.x_coordinate < 0 or 
             msg.y_coordinate < 0 or
@@ -126,12 +126,8 @@ class FindingGateStateMachine(BaseStateMachine):
         self.cached_gate_bounding_box = msg
         self.last_detection_time = self.ros_node.get_clock().now()
         
-        offset_x = abs(center_x - self.image_center_x)
-        offset_y = abs(center_y - self.image_center_y)
-        
-        if offset_x > self.centering_threshold_pixels or offset_y > self.centering_threshold_pixels:
-            if not self.is_following_detection():
-                self.follow_detection()
+        if self.state in ("scanning_cw", "scanning_ccw"):
+            self.follow_detection()
 
     def is_detection_stale(self):
         """Check if cached detection is too old"""
@@ -195,7 +191,7 @@ class FindingGateStateMachine(BaseStateMachine):
             self.ros_node.get_logger().warn(
                 "No valid bounding box cached, resuming scan"
             )
-            self.resume_scan()
+            self.queued_method = self.resume_scan
             return
 
         center_x, center_y = self.get_bbox_center(self.cached_gate_bounding_box)

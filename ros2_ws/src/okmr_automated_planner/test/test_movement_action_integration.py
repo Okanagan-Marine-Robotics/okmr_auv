@@ -43,6 +43,7 @@ class TestMovementActionIntegration(unittest.TestCase):
     def setUp(self):
         self.node = Node('test_movement_action_client')
         self.movement_client = MovementCommandActionClient(self.node)
+        self.assertTrue(self.movement_client.action_client.wait_for_server(timeout_sec=10.0))
         self.success_called = False
         self.failure_called = False
         
@@ -88,9 +89,9 @@ class TestMovementActionIntegration(unittest.TestCase):
         """Test sending a spin movement action request"""
         # Create a spin movement command
         movement_cmd = MovementCommand()
-        movement_cmd.command = MovementCommand.SPIN_YAW
-        movement_cmd.rotation_speed = 45.0  # 45 deg/sec
-        movement_cmd.duration = 2.0         # 2 seconds
+        movement_cmd.command = MovementCommand.SET_VELOCITY
+        movement_cmd.goal_velocity.twist.angular.z = 45.0  # 45 deg/sec
+        movement_cmd.goal_velocity.duration = 2.0         # 2 seconds
         
         # Send the movement command
         success = self.movement_client.send_movement_command(
@@ -122,9 +123,10 @@ class TestMovementActionIntegration(unittest.TestCase):
         """Test cancelling a movement action"""
         # Create a long duration spin command
         movement_cmd = MovementCommand()
-        movement_cmd.command = MovementCommand.SPIN_YAW
-        movement_cmd.rotation_speed = 30.0  # 30 deg/sec
-        movement_cmd.duration = 20.0        # 20 seconds (long enough to cancel)
+        movement_cmd.command = MovementCommand.SET_VELOCITY
+        movement_cmd.goal_velocity.twist.angular.z = 30.0  # 30 deg/sec
+        movement_cmd.timeout_sec = 20.0  # navigator test mode uses timeout_sec
+        movement_cmd.goal_velocity.duration = 20.0        # 20 seconds (long enough to cancel)
         
         # Send the movement command
         success = self.movement_client.send_movement_command(
@@ -137,11 +139,15 @@ class TestMovementActionIntegration(unittest.TestCase):
         self.assertTrue(self.movement_client.is_movement_active(), "Movement should be active")
         
         # Wait a bit then cancel
-        time.sleep(1.0)
+        deadline = time.monotonic() + 1.0
+        while time.monotonic() < deadline:
+            rclpy.spin_once(self.node, timeout_sec=0.1)
         
         # Cancel the movement
-        self.movement_client.cancel_movement()
-        rclpy.spin_once(self.node, timeout_sec=0.1)
+        self.assertTrue(self.movement_client.cancel_movement())
+        deadline = time.monotonic() + 5.0
+        while self.movement_client.is_movement_active() and time.monotonic() < deadline:
+            rclpy.spin_once(self.node, timeout_sec=0.1)
         
         # Movement should no longer be active after cancellation
         self.assertFalse(self.movement_client.is_movement_active(), 
