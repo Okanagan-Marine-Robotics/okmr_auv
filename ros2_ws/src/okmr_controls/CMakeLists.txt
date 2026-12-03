@@ -22,63 +22,47 @@ include_directories(include)
 add_library(pid_controller
   src/pid_controller.cpp
 )
-ament_target_dependencies(pid_controller rclcpp)
+target_link_libraries(pid_controller PUBLIC rclcpp::rclcpp)
 
 # Create control layer base library
 add_library(control_layer_base
   src/control_layer_base.cpp
 )
-ament_target_dependencies(control_layer_base 
-  rclcpp 
-  geometry_msgs 
-  okmr_msgs
+target_link_libraries(control_layer_base PUBLIC
+  pid_controller
+  rclcpp::rclcpp
+  ${geometry_msgs_TARGETS}
+  ${okmr_msgs_TARGETS}
 )
-target_link_libraries(control_layer_base pid_controller)
 
 # Create velocity control layer executable
 add_executable(velocity_control_layer_node
   src/velocity_control_layer.cpp
 )
-ament_target_dependencies(velocity_control_layer_node
-  rclcpp
-  geometry_msgs
-  okmr_msgs
-)
-target_link_libraries(velocity_control_layer_node control_layer_base)
+target_link_libraries(velocity_control_layer_node PRIVATE control_layer_base)
 
 # Create pose control layer executable
 add_executable(pose_control_layer_node
   src/pose_control_layer.cpp
 )
-ament_target_dependencies(pose_control_layer_node
-  rclcpp
-  geometry_msgs
-  okmr_msgs
-)
-target_link_libraries(pose_control_layer_node control_layer_base)
+target_link_libraries(pose_control_layer_node PRIVATE control_layer_base)
 
 # Create acceleration control layer executable
 add_executable(accel_control_layer_node
   src/accel_control_layer.cpp
 )
-ament_target_dependencies(accel_control_layer_node
-  rclcpp
-  geometry_msgs
-  okmr_msgs
-)
-target_link_libraries(accel_control_layer_node control_layer_base)
+target_link_libraries(accel_control_layer_node PRIVATE control_layer_base)
 
 # Create thrust allocator executable
 add_executable(thrust_allocator_node
   src/thrust_allocator.cpp
 )
-ament_target_dependencies(thrust_allocator_node
-  rclcpp
-  geometry_msgs
-  okmr_msgs
-  Eigen3
+target_link_libraries(thrust_allocator_node PRIVATE
+  rclcpp::rclcpp
+  ${geometry_msgs_TARGETS}
+  ${okmr_msgs_TARGETS}
+  Eigen3::Eigen
 )
-target_link_libraries(thrust_allocator_node Eigen3::Eigen)
 
 ament_python_install_package(${PROJECT_NAME})
 
