@@ -141,6 +141,14 @@
         </friction_table>
     </materials>
 
-    <include file="robots/ogopogo.scn"/>
+    <!-- Values substituted by okmr_stonefish/launch/sim.launch.py -->
+    <include file="robots/ogopogo.scn">
+        <arg name="camera_width" value="$(arg camera_width)"/>
+        <arg name="camera_height" value="$(arg camera_height)"/>
+        <arg name="camera_rate" value="$(arg camera_rate)"/>
+        <arg name="depth_width" value="$(arg depth_width)"/>
+        <arg name="depth_height" value="$(arg depth_height)"/>
+        <arg name="depth_rate" value="$(arg depth_rate)"/>
+    </include>
 
 </scenario>
