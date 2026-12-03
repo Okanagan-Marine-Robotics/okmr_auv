@@ -17,6 +17,8 @@ RUN groupadd --gid $USER_GID $USERNAME \
     && chmod 0440 /etc/sudoers.d/$USERNAME \
     && rm -rf /var/lib/apt/lists/*
 
+COPY requirements/dev.txt /requirements/dev.txt
+
 # Install system packages and ROS dependencies
 RUN apt-get update && apt-get install -y \
     python3-pip \
@@ -44,8 +46,7 @@ RUN apt-get update && apt-get install -y \
     ros-$ROS_DISTRO-cv-bridge \
     ros-$ROS_DISTRO-diagnostic-updater \
     ros-$ROS_DISTRO-xacro \
-    && pip3 install --break-system-packages --ignore-installed onnx onnxruntime ultralytics \
-    && pip3 uninstall -y setuptools --break-system-packages \
+    && pip3 install --break-system-packages --ignore-installed -r requirements/dev.txt \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Build and Install Stonefish Globally

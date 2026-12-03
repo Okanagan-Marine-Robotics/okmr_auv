@@ -1,0 +1,11 @@
+onnxruntime-gpu==1.28.0
+numpy==1.26.4
+opencv-python==4.11.0.86
+torch==2.15.0
+torchvision==0.29.2
+ultralytics==8.4.220
+ultralytics-platform==0.1.122
+ultralytics-thop==2.2.5
+polars==2.2.0
+polars-runtime-32==2.2.0
+nvidia-ml-py==13.615.71

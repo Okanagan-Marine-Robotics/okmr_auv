@@ -23,11 +23,11 @@ def generate_launch_description():
     )
 
     object_detection_param_path = PathJoinSubstitution(
-        [FindPackageShare("okmr_object_detection"), "params", "gate.yaml"]
+        [FindPackageShare("okmr_object_detection"), "params", "perf.yaml"]
     )
 
     pkg_share = get_package_share_directory("okmr_object_detection")
-    model_share_path = os.path.join(pkg_share, "models", "gate.onnx")
+    model_share_path = os.path.join(pkg_share, "models", "yolo26n_seg.onnx")
     # TODO update obj detection node to allow model switching in real time
 
     object_detection_node = Node(

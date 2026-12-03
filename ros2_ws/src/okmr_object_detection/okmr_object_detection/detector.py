@@ -3,14 +3,15 @@ from rclpy.node import Node
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge, CvBridgeError
 import numpy as np
+import numpy.typing as npt
 import cv2
 import os
-import logging
+
+from typing import Any
 from message_filters import ApproximateTimeSynchronizer, Subscriber
 
-
 class ObjectDetectorNode(Node):
-    def __init__(self, node_name):
+    def __init__(self, node_name: str) -> None:
         super().__init__(node_name)
         self.bridge = CvBridge()
         queue_size = 2
@@ -32,7 +33,7 @@ class ObjectDetectorNode(Node):
         tss.registerCallback(self.synced_callback)
         self.publisher_ = self.create_publisher(Image, "/mask", 10)
 
-    def inference(self, rgb, depth):
+    def generate_mask(self, rgb: npt.NDArray[Any], depth: npt.NDArray[Any]) -> npt.NDArray[Any]:
         # rgb and depth are both opencv images / numpy arrays
         # rgb is actually in bgr8 format, and depth is in 16UC1
         # each pixel of the depth image represents the distance in meters from the camera * 1000
@@ -42,14 +43,13 @@ class ObjectDetectorNode(Node):
         return np.zeros(self.target_size, dtype=np.float32)
         # inference method should return a numpy array
 
-    def synced_callback(self, rgb_msg, depth_msg):
+    def synced_callback(self, rgb_msg: Image, depth_msg: Image) -> None:
         color_frame = self.bridge.imgmsg_to_cv2(rgb_msg, "bgr8")
         depth_frame = self.bridge.imgmsg_to_cv2(depth_msg, desired_encoding="16UC1")
 
-        label_image = self.inference(
+        label_image = self.generate_mask(
             color_frame, depth_frame
-        )  # image must be returned in 32FC1 format, [class]
-        # FIXME SHOULD NOT REPRESENT CLASS AS A FLOAT
+        )
 
         try:
             label_msg = self.bridge.cv2_to_imgmsg(label_image, encoding="passthrough")
