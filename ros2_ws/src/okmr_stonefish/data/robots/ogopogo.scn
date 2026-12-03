@@ -62,6 +62,13 @@
         <ros_publisher topic="/stonefish/imu"/>
     </sensor>
 
+    <!-- Ground truth for evaluating dead reckoning (noise-free, NED world) -->
+    <sensor name="GroundTruth" type="odometry" rate="50.0">
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        <link name="Base"/>
+        <ros_publisher topic="/stonefish/ground_truth"/>
+    </sensor>
+
     <sensor name="Pressure" rate="8.0" type="pressure">
         <range pressure="10000.0"/>
         <noise pressure="0.1"/>
