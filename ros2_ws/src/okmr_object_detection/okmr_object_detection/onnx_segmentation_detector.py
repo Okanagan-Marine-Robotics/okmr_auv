@@ -218,8 +218,6 @@ class OnnxSegmentationDetector(ObjectDetectorNode):
             # Inspect output names & shapes
             outs = self.session.get_outputs()
             names_shapes = [(o.name, o.shape) for o in outs]
-
-            self.get_logger().debug("")
             
             for i,( n, s) in enumerate(names_shapes):
                 self.get_logger().debug(f"ONNX output {i}:  {n} shape={s}")
