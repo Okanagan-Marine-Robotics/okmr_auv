@@ -1,0 +1,11 @@
+onnx_segmentation_detector:
+  ros__parameters:
+    conf_threshold: 0.5
+    mask_threshold: 0.3
+    providers:
+      - - TensorrtExecutionProvider
+        - trt_fp16_enable: true
+          trt_engine_cache_enable: true
+          trt_engine_cache_path: trt_cache
+      - CUDAExecutionProvider
+      - CPUExecutionProvider
