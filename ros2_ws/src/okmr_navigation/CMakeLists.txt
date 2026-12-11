@@ -27,11 +27,16 @@ add_executable(relative_pose_target_server
 add_executable(velocity_target_server
   src/velocity_target_server.cpp)
 
-ament_target_dependencies(relative_pose_target_server rclcpp std_msgs okmr_msgs tf2 tf2_geometry_msgs geometry_msgs)
+target_link_libraries(relative_pose_target_server PRIVATE
+  rclcpp::rclcpp ${std_msgs_TARGETS} ${okmr_msgs_TARGETS} ${geometry_msgs_TARGETS}
+  tf2::tf2 tf2_geometry_msgs::tf2_geometry_msgs)
 
-ament_target_dependencies(velocity_target_server rclcpp std_msgs okmr_msgs geometry_msgs)
+target_link_libraries(velocity_target_server PRIVATE
+  rclcpp::rclcpp ${std_msgs_TARGETS} ${okmr_msgs_TARGETS} ${geometry_msgs_TARGETS})
 
-ament_target_dependencies(dead_reckoning rclcpp std_msgs okmr_msgs tf2 tf2_geometry_msgs tf2_ros geometry_msgs sensor_msgs)
+target_link_libraries(dead_reckoning PRIVATE
+  rclcpp::rclcpp ${std_msgs_TARGETS} ${okmr_msgs_TARGETS} ${geometry_msgs_TARGETS} ${sensor_msgs_TARGETS}
+  tf2::tf2 tf2_ros::tf2_ros tf2_geometry_msgs::tf2_geometry_msgs)
 
 ament_python_install_package(${PROJECT_NAME})
 

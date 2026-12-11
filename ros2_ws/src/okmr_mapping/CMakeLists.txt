@@ -16,29 +16,35 @@ find_package(PCL REQUIRED)
 find_package(pcl_conversions REQUIRED)
 find_package(message_filters REQUIRED)
 
+# pcl_conversions exports a target on newer distros (Kilted+), only include dirs on Jazzy
+if(NOT TARGET pcl_conversions::pcl_conversions)
+  add_library(pcl_conversions::pcl_conversions INTERFACE IMPORTED)
+  target_include_directories(pcl_conversions::pcl_conversions INTERFACE ${pcl_conversions_INCLUDE_DIRS})
+endif()
+
 add_executable(sim_test src/sim_test.cpp)
-ament_target_dependencies(sim_test rclcpp sensor_msgs)
+target_link_libraries(sim_test PRIVATE rclcpp::rclcpp ${sensor_msgs_TARGETS})
 
 add_executable(depth_to_pointcloud src/depth_to_pointcloud.cpp)
-ament_target_dependencies(depth_to_pointcloud 
-  rclcpp 
-  sensor_msgs 
-  okmr_msgs 
-  cv_bridge 
-  OpenCV 
-  pcl_conversions
-  message_filters
+target_link_libraries(depth_to_pointcloud PRIVATE
+  rclcpp::rclcpp
+  ${sensor_msgs_TARGETS}
+  ${okmr_msgs_TARGETS}
+  cv_bridge::cv_bridge
+  ${OpenCV_LIBS}
+  pcl_conversions::pcl_conversions
+  message_filters::message_filters
+  ${PCL_LIBRARIES}
 )
-target_link_libraries(depth_to_pointcloud ${PCL_LIBRARIES})
 target_include_directories(depth_to_pointcloud PRIVATE ${PCL_INCLUDE_DIRS})
 
 add_executable(cloud_visualizer src/cloud_visualizer.cpp)
-ament_target_dependencies(cloud_visualizer 
-  rclcpp 
-  sensor_msgs 
-  pcl_conversions
+target_link_libraries(cloud_visualizer PRIVATE
+  rclcpp::rclcpp
+  ${sensor_msgs_TARGETS}
+  pcl_conversions::pcl_conversions
+  ${PCL_LIBRARIES}
 )
-target_link_libraries(cloud_visualizer ${PCL_LIBRARIES})
 target_include_directories(cloud_visualizer PRIVATE ${PCL_INCLUDE_DIRS})
 
 install(TARGETS
@@ -54,6 +60,11 @@ install(DIRECTORY
 
 install(DIRECTORY
   params
+  DESTINATION share/${PROJECT_NAME}/
+)
+
+install(DIRECTORY
+  rviz
   DESTINATION share/${PROJECT_NAME}/
 )
 

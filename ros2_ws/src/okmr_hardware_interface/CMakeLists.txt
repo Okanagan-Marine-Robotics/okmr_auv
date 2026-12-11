@@ -16,9 +16,9 @@ include_directories(include)
 add_executable(thrust_to_pwm_node
   src/thrust_to_pwm.cpp
 )
-ament_target_dependencies(thrust_to_pwm_node
-  rclcpp
-  okmr_msgs
+target_link_libraries(thrust_to_pwm_node PRIVATE
+  rclcpp::rclcpp
+  ${okmr_msgs_TARGETS}
 )
 
 # Install Python package
