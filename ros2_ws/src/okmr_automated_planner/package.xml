@@ -12,6 +12,10 @@
   <depend>okmr_utils</depend>
   <depend>okmr_msgs</depend>
 
+  <exec_depend>python3-tk</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_cmake_ros</test_depend>
     <test_depend>launch</test_depend>
     <test_depend>launch_ros</test_depend>

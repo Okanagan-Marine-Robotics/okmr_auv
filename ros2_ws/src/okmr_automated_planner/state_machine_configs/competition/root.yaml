@@ -47,4 +47,4 @@ root:
   - {trigger: return_home_done, source: return_home, dest: return_home_rotation}
   - {trigger: return_home_rotation_done, source: return_home_rotation, dest: pass_gate}
   - {trigger: pass_gate_done, source: pass_gate, dest: surface}
-
+  - {trigger: surface_done, source: surface, dest: done}

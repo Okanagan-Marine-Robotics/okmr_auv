@@ -266,3 +266,9 @@ Sends a command to the action server.
     - `movement_command.type`: [MovementCommand](#MovementCommand) message
     - Optional: `on_success`, `on_failure`, `on_acceptance`, `on_rejection`, `on_feedback` as callable functions. Default None. Callback must not have required parameters.
 - Returns a success/failure `bool`.
+
+## Editing mission YAML
+
+After building and sourcing this ROS workspace, run `ros2 run okmr_automated_planner planner_editor` on a desktop with Python Tk and PyYAML installed. Open a mission file such as `state_machine_configs/competition/root.yaml`. Add or edit states and transitions, then use **Export YAML**. A state rename also updates transition endpoints. Exports preserve the parsed configuration, including timeouts and child paths. PyYAML rewrites comments and formatting. State and trigger names must match the corresponding Python machine handlers.
+
+The competition root follows the existing configured task order and ends at `done` after `surface_done`. A failed movement aborts this route. The development root runs its gate sequence once per launch. Run the route tests and navigation integration tests in the ROS workspace with `colcon test --packages-select okmr_automated_planner`.

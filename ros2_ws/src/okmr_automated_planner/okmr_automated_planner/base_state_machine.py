@@ -1,5 +1,5 @@
-import threading
 from transitions import Machine
+from okmr_automated_planner.machine_config_file_parser import MANDATORY_STATES
 from okmr_automated_planner.state_node import StateNode
 from okmr_automated_planner.movement_command_action_client import (
     MovementCommandActionClient,
@@ -7,7 +7,7 @@ from okmr_automated_planner.movement_command_action_client import (
 
 
 class BaseStateMachine(Machine):
-    mandatory_states = ["uninitialized", "initializing", "done", "aborted"]
+    mandatory_states = MANDATORY_STATES
     mandatory_transitions = [
         {"trigger": "initialize", "source": "uninitialized", "dest": "initializing"},
         {
@@ -35,8 +35,8 @@ class BaseStateMachine(Machine):
         self.state_cls = StateNode
         self.machine_name = name
         self.ros_node = ros_node
-        self.states = states
-        self.transitions = transitions
+        self.states = list(states)
+        self.transitions = list(transitions)
 
         self.success_callback = success_callback
         self.fail_callback = fail_callback
@@ -44,7 +44,7 @@ class BaseStateMachine(Machine):
         self._subscriptions = []
         self._publishers = []
         self._timers = {}
-        self._clients = []
+        self._clients = {}
 
         # Initialize movement action client for all state machines
         self.movement_client = MovementCommandActionClient(self.ros_node)
@@ -79,6 +79,7 @@ class BaseStateMachine(Machine):
             states=self.states,
             transitions=self.transitions,
             initial="uninitialized",
+            queued=True,
             after_state_change="post_state_change",
             before_state_change="pre_state_change",
             # *args,
@@ -125,20 +126,16 @@ class BaseStateMachine(Machine):
             )
             self.abort()
 
-    def add_mandatory_transitions(self):
+    def add_mandatory_states(self):
         state_names = [state.name for state in self.states]
         for state in self.mandatory_states:
             if state not in state_names:
                 self.states.append(StateNode(state))
 
-    def add_mandatory_states(self):
-        mandatory_triggers = [
-            transition["trigger"] for transition in self.mandatory_transitions
-        ]
-        all_triggers = [transition["trigger"] for transition in self.transitions]
+    def add_mandatory_transitions(self):
         for transition in self.mandatory_transitions:
-            if transition["trigger"] not in all_triggers:
-                self.transitions.append(transition)
+            if transition not in self.transitions:
+                self.transitions.append(dict(transition))
 
     def record_initial_start_time(self):
         self.initial_start_time = self.ros_node.get_clock().now()
@@ -210,6 +207,8 @@ class BaseStateMachine(Machine):
                 self.current_sub_machine.is_aborted()
                 or self.current_sub_machine.is_done()
             ):
+                self.current_sub_machine.success_callback = None
+                self.current_sub_machine.fail_callback = None
                 self.current_sub_machine.abort()
                 self.current_sub_machine = None
             # optional success and failure callbacks
@@ -238,7 +237,7 @@ class BaseStateMachine(Machine):
 
         sub_machine.success_callback = success_callback
         sub_machine.fail_callback = fail_callback
-        threading.Thread(target=sub_machine.initialize, daemon=True).start()
+        sub_machine.initialize()
 
     """
 
@@ -277,7 +276,7 @@ class BaseStateMachine(Machine):
         ]
         pub = None
         if len(matching_pubs) > 0:
-            pub = self.matching_pubs[0]
+            pub = matching_pubs[0]
         else:
             pub = self.add_publisher(msg_type, topic_name)
         pub.publish(msg)
@@ -294,7 +293,7 @@ class BaseStateMachine(Machine):
     def add_service_client(self, service_type, service_name):
         cli = self.ros_node.create_client(service_type, service_name)
         # unchecked, service may not exist
-        self._clients.append({service_name: cli})
+        self._clients[service_name] = cli
         return cli
 
     def send_service_request(self, service_type, service_name, srv_msg, done_callback):
@@ -331,6 +330,8 @@ class BaseStateMachine(Machine):
         self._timers.clear()
 
     def cleanup_ros2_clients(self):
+        for client in self._clients.values():
+            self.ros_node.destroy_client(client)
         self._clients.clear()
 
     def cleanup_movement_client(self):

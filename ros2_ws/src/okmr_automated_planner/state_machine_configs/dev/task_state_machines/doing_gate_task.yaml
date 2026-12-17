@@ -2,16 +2,16 @@ doing_gate_task:
   states:
     - { name: approaching_gate }
     - { name: finding_gate, config_path: "task_state_machines/finding_gate.yaml" }
-    - { name: sideways_scan_gate, config_path: "task_state_machines/sideways_scan.yaml", timeout: 30 }
+    # Unused sideways scan omitted from this mission path.
     #- { name: finding_shark }
     #- { name: looking_at_shark }
     - { name: passing_gate } #could be called passing_gate
     #- { name: barrel_rolling }
-    - { name: readjusting_depth }
-    - { name: initialization }
+    # Unused depth readjustment omitted from this mission path.
+    - { name: initializing }
 
   transitions:
-     - { trigger: initializing_done, source: initialization, dest: finding_gate }
+     - { trigger: initialized, source: initializing, dest: finding_gate }
      - { trigger: finding_gate_done, source: finding_gate, dest: approaching_gate }
      - { trigger: approaching_gate_done, source: approaching_gate, dest: passing_gate}
      - { trigger: passing_gate_done, source: passing_gate, dest: done }

@@ -185,8 +185,16 @@ class RootStateMachine(BaseStateMachine):
         except Exception as e:
             self.ros_node.get_logger().error(f"Exception in pose callback: {e}")
 
+    def _send_movement(self, message, on_success):
+        sent = self.movement_client.send_movement_command(
+            message, on_success=on_success, on_failure=self.abort
+        )
+        if not sent:
+            self.ros_node.get_logger().error(f"Could not send movement in {self.state}")
+            self.queued_method = self.abort
+
     def _send_translation_command(
-        self, distance, success_callback, failure_callback, error_msg
+        self, distance, success_callback
     ):
         movement_msg = MovementCommand()
         movement_msg.command = MovementCommand.MOVE_RELATIVE
@@ -196,16 +204,10 @@ class RootStateMachine(BaseStateMachine):
             10.0 + abs(distance) * self.translation_timeout_factor
         )
 
-        success = self.movement_client.send_movement_command(
-            movement_msg, on_success=success_callback, on_failure=failure_callback
-        )
-
-        if not success:
-            self.ros_node.get_logger().error(error_msg)
-            self.queued_method = self.abort
+        self._send_movement(movement_msg, success_callback)
 
     def _send_rotation_command(
-        self, angle, success_callback, failure_callback, error_msg
+        self, angle, success_callback
     ):
         movement_msg = MovementCommand()
         movement_msg.command = MovementCommand.MOVE_RELATIVE
@@ -213,42 +215,24 @@ class RootStateMachine(BaseStateMachine):
         movement_msg.altitude = self.mission_altitude
         movement_msg.timeout_sec = 10.0 + abs(angle / 10.0)
 
-        success = self.movement_client.send_movement_command(
-            movement_msg, on_success=success_callback, on_failure=failure_callback
-        )
+        self._send_movement(movement_msg, success_callback)
 
-        if not success:
-            self.ros_node.get_logger().error(error_msg)
-            self.queued_method = self.abort
-
-    def _send_surface_command(self, success_callback, failure_callback, error_msg):
+    def _send_surface_command(self, success_callback):
         movement_msg = MovementCommand()
         movement_msg.command = MovementCommand.SURFACE_PASSIVE
 
-        success = self.movement_client.send_movement_command(
-            movement_msg, on_success=success_callback, on_failure=failure_callback
-        )
+        self._send_movement(movement_msg, success_callback)
 
-        if not success:
-            self.ros_node.get_logger().error(error_msg)
-            self.queued_method = self.abort
-
-    def _send_sink_command(self, success_callback, failure_callback, error_msg):
+    def _send_sink_command(self, success_callback):
         movement_msg = MovementCommand()
         movement_msg.command = MovementCommand.MOVE_RELATIVE
         movement_msg.altitude = self.mission_altitude
         movement_msg.timeout_sec = 10.0
 
-        success = self.movement_client.send_movement_command(
-            movement_msg, on_success=success_callback, on_failure=failure_callback
-        )
-
-        if not success:
-            self.ros_node.get_logger().error(error_msg)
-            self.queued_method = self.abort
+        self._send_movement(movement_msg, success_callback)
 
     def _send_absolute_command(
-        self, pose, success_callback, failure_callback, error_msg
+        self, pose, success_callback
     ):
         movement_msg = MovementCommand()
         movement_msg.command = MovementCommand.MOVE_ABSOLUTE
@@ -257,13 +241,7 @@ class RootStateMachine(BaseStateMachine):
         movement_msg.altitude = self.mission_altitude
         movement_msg.timeout_sec = 60.0
 
-        success = self.movement_client.send_movement_command(
-            movement_msg, on_success=success_callback, on_failure=failure_callback
-        )
-
-        if not success:
-            self.ros_node.get_logger().error(error_msg)
-            self.queued_method = self.abort
+        self._send_movement(movement_msg, success_callback)
 
     def mission_command_callback(self, msg):
         """Handle incoming mission command messages"""
@@ -276,7 +254,9 @@ class RootStateMachine(BaseStateMachine):
                     "Mission start command received but a mission is already running"
                 )
         elif msg.command == MissionCommand.KILL_MISSION:
-            self.ros_node.get_logger().warn("Mission kill command received")
+            if self.state not in ("done", "aborted"):
+                self.ros_node.get_logger().warn("Mission kill command received")
+                self.abort()
 
     def on_enter_waiting_for_mission_start(self):
         """Wait for subscription to /mission_command topic"""
@@ -287,6 +267,8 @@ class RootStateMachine(BaseStateMachine):
 
     def check_subsystem_enable_success(self, future):
         """Check response from dead reckoning service, making sure its success"""
+        if self.state != "enabling_subsystems":
+            return
         try:
             response = future.result()
             if response.success:
@@ -316,18 +298,12 @@ class RootStateMachine(BaseStateMachine):
 
     def on_enter_sinking_start(self):
         self.record_initial_start_time()
-        self._send_sink_command(
-            self.sinking_start_done,
-            self.sinking_start_done,
-            "Failed to send sinking movement command",
-        )
+        self._send_sink_command(self.sinking_start_done)
 
     def on_enter_gate(self):
         self._send_translation_command(
             self.gate_distance,
             self.gate_done,
-            self.gate_done,
-            "Failed to send gate movement command",
         )
 
     def on_enter_barrel_roll(self):
@@ -347,104 +323,63 @@ class RootStateMachine(BaseStateMachine):
         movement_msg.goal_velocity.duration = self.barrel_roll_duration
         movement_msg.goal_velocity.integrate = True
 
-        success = self.movement_client.send_movement_command(
-            movement_msg,
-            on_success=self.barrel_roll_done,
-            on_failure=self.barrel_roll_done,
-        )
-
-        if not success:
-            self.ros_node.get_logger().error(
-                "Failed to send barrel roll movement command"
-            )
-            self.queued_method = self.abort
+        self._send_movement(movement_msg, self.barrel_roll_done)
 
     def on_enter_surfacing(self):
-        movement_msg = MovementCommand()
-        movement_msg.command = MovementCommand.SURFACE_PASSIVE
-
-        success = self.movement_client.send_movement_command(
-            movement_msg,
-            on_success=self.surfacing_done,
-            on_failure=self.surfacing_done,
-        )
-
-        if not success:
-            self.ros_node.get_logger().error(
-                "Failed to send surfacing movement command"
-            )
-            self.queued_method = self.abort
+        self._send_surface_command(self.surfacing_done)
 
     def on_enter_turn_marker_one(self):
         self._send_rotation_command(
             self.turn_marker_one_angle,
             self.turn_marker_one_done,
-            self.turn_marker_one_done,
-            "Failed to send turn marker one movement command",
         )
 
     def on_enter_return_home_rotation(self):
         self._send_rotation_command(
             self.return_home_rotation_angle,
             self.return_home_rotation_done,
-            self.return_home_rotation_done,
-            "Failed to send turn marker one movement command",
         )
 
     def on_enter_approaching_slalom(self):
         self._send_translation_command(
             self.approaching_slalom_distance,
             self.approaching_slalom_done,
-            self.approaching_slalom_done,
-            "Failed to send approaching slalom movement command",
         )
 
     def on_enter_slalom_turn_one(self):
         self._send_rotation_command(
             self.slalom_turn_one_angle,
             self.slalom_turn_one_done,
-            self.slalom_turn_one_done,
-            "Failed to send slalom turn one movement command",
         )
 
     def on_enter_slalom_move_forward_one(self):
         self._send_translation_command(
             self.slalom_move_forward_one_distance,
             self.slalom_move_forward_one_done,
-            self.slalom_move_forward_one_done,
-            "Failed to send slalom move forward one movement command",
         )
 
     def on_enter_slalom_turn_two(self):
         self._send_rotation_command(
             self.slalom_turn_two_angle,
             self.slalom_turn_two_done,
-            self.slalom_turn_two_done,
-            "Failed to send slalom turn two movement command",
         )
 
     def on_enter_slalom_move_forward_two(self):
         self._send_translation_command(
             self.slalom_move_forward_two_distance,
             self.slalom_move_forward_two_done,
-            self.slalom_move_forward_two_done,
-            "Failed to send slalom move forward two movement command",
         )
 
     def on_enter_turn_marker_two(self):
         self._send_rotation_command(
             self.turn_marker_two_angle,
             self.turn_marker_two_done,
-            self.turn_marker_two_done,
-            "Failed to send turn marker two movement command",
         )
 
     def on_enter_approaching_dropper(self):
         self._send_translation_command(
             self.approaching_dropper_distance,
             self.approaching_dropper_done,
-            self.approaching_dropper_done,
-            "Failed to send approaching dropper movement command",
         )
 
     def on_enter_actuating_servo(self):
@@ -469,39 +404,25 @@ class RootStateMachine(BaseStateMachine):
         self._send_rotation_command(
             self.turn_to_octagon_angle,
             self.turn_to_octagon_done,
-            self.turn_to_octagon_done,
-            "Failed to send turn to octagon movement command",
         )
 
     def on_enter_approaching_octagon(self):
         self._send_translation_command(
             self.approaching_octagon_distance,
             self.approaching_octagon_done,
-            self.approaching_octagon_done,
-            "Failed to send approaching octagon movement command",
         )
 
     def on_enter_surfacing_octagon(self):
-        self._send_surface_command(
-            self.surfacing_octagon_done,
-            self.surfacing_octagon_done,
-            "Failed to send surfacing octagon movement command",
-        )
+        self._send_surface_command(self.surfacing_octagon_done)
 
     def on_enter_sinking_octagon(self):
-        self._send_sink_command(
-            self.sinking_octagon_done,
-            self.sinking_octagon_done,
-            "Failed to send sinking octagon movement command",
-        )
+        self._send_sink_command(self.sinking_octagon_done)
 
     def on_enter_return_home(self):
         if self.post_gate_pose is not None:
             self._send_absolute_command(
                 self.post_gate_pose,
                 self.return_home_done,
-                self.return_home_done,
-                "Failed to send return home absolute movement command",
             )
         else:
             self.ros_node.get_logger().warn(
@@ -510,24 +431,16 @@ class RootStateMachine(BaseStateMachine):
             self._send_translation_command(
                 self.return_home_distance,
                 self.return_home_done,
-                self.return_home_done,
-                "Failed to send return home movement command",
             )
 
     def on_enter_pass_gate(self):
         self._send_translation_command(
             self.pass_gate_distance,
             self.pass_gate_done,
-            self.pass_gate_done,
-            "Failed to send pass gate movement command",
         )
 
     def on_enter_surface(self):
-        self._send_surface_command(
-            self.surface_done,
-            self.surface_done,
-            "Failed to send surface movement command",
-        )
+        self._send_surface_command(self.surface_done)
 
     def on_enter_prequalification(self):
         self.start_current_state_sub_machine(

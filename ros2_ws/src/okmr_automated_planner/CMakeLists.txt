@@ -27,7 +27,17 @@ install(PROGRAMS
     RENAME automated_planner
 )
 
+install(PROGRAMS
+    ${PROJECT_NAME}/planner_editor.py
+    DESTINATION lib/${PROJECT_NAME}
+    RENAME planner_editor
+)
+
 if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(planner_editor_yaml test/test_planner_editor.py)
+  ament_add_pytest_test(planner_routes test/test_planner_routes.py)
+  ament_add_pytest_test(movement_client_callbacks test/test_movement_client_mock.py)
   # Integration tests
   find_package(ament_cmake_ros REQUIRED)
   find_package(launch_testing_ament_cmake REQUIRED)
