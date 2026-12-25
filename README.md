@@ -20,31 +20,20 @@ specific area of the system. For example:
 * `okmr_controls`: PID related code
 * `okmr_navigation`: Navigation and movement coordination
 * `okmr_automated_planner`: High level decision making state machines
-* `stonefish_vendor`: A wrapper ensuring the simulator builds
+* `okmr_sim`: Unity-based simulator bridge and Unity project
 
 Check the specific README.md files inside each package for more details.
 
 ## Getting Started
 
-We use **VS Code Devcontainers** to manage dependencies. This ensures a consistent environment without manual installation of ROS 2 or Stonefish on your host.
+We use **VS Code Devcontainers** to manage dependencies. This ensures a consistent ROS 2 environment without manual installation of most ROS dependencies on your host.
 
 ### Prerequisites
 
 1. **VS Code**: [Download here](https://code.visualstudio.com/)
 2. **Docker Desktop**: [Download here](https://www.docker.com/products/docker-desktop/)
 3. **VS Code Dev Containers Extension**: Install `ms-vscode-remote.remote-containers` from the VS Code Marketplace.
-
-### GPU Acceleration Setup (For Stonefish)
-
-#### Windows Users (WSL 2)
-
-1. **Ensure you are on Windows 10 Build 19044+ or Windows 11.** * These versions include **WSLg**, which handles graphics automatically. 
-2. **Install NVIDIA Drivers**: Ensure your host Windows machine has the latest NVIDIA drivers installed.
-
-#### Linux Users
-
-1. Install the **[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)** on your host machine.
-2. Restart Docker: `sudo systemctl restart docker`
+4. **Unity `6000.5.11f1`** (for the simulator): install through Unity Hub on your host machine.
 
 ### Installation
 
@@ -68,7 +57,7 @@ code .
 
 * Press `F1` and select **"Dev Containers: Reopen in Container"**.
 
-*Note: The first launch will take a few minutes as it compiles the Stonefish simulator into the Docker image.*
+*Note: The first launch can take a few minutes while the development image is built.*
 
 3. **Build the Workspace**:
 Inside the VS Code integrated terminal:
@@ -99,7 +88,7 @@ code .
 
 * Press `F1` and select **"Dev Containers: Reopen in Container"**.
 
-*Note: The first launch will take a few minutes as it compiles the Stonefish simulator into the Docker image.*
+*Note: The first launch can take a few minutes while the development image is built.*
 
 3. **Build the Workspace**:
 Inside the VS Code integrated terminal:
@@ -115,19 +104,22 @@ source install/setup.bash
 
 ### Running the Simulator
 
-To verify the build, launch the Stonefish simulator.
+The default simulator is Unity-based. It lives in the `ros2_ws/src/okmr_sim` submodule, with the Unity project at `ros2_ws/src/okmr_sim/unity/OgopogoSim`.
 
-1. **Source the Workspace**:
+The ROS side only runs the simulator bridge. The vehicle exists while the Unity project is in Play mode.
+
+1. **Source the workspace and start the bridge inside the container:**
 ```bash
 source install/setup.bash
+ros2 launch okmr_sim sim.launch.py
 
 ```
 
-2. **Launch Command:**
-```bash
-ros2 launch okmr_stonefish sim.launch.py scenario_name:=simple.scn
+2. **Start the Unity side on the host:** open `ros2_ws/src/okmr_sim/unity/OgopogoSim` in Unity `6000.5.11f1` and enter Play mode. Unity connects to the bridge at `127.0.0.1:30052`.
 
-```
+On macOS, run the ROS container with `-p 30052:30052` so the host Unity editor can reach the bridge. On Linux, the devcontainer's `--net=host` setup works directly.
+
+See [the okmr_sim README](ros2_ws/src/okmr_sim/README.md) for scene setup, headless operation, topics, and current limitations. Stonefish is still present in the tree as legacy, but it is no longer the default simulator.
 
 ## Controls Hierarchy
 

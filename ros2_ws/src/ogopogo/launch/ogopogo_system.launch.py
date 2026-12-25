@@ -14,7 +14,7 @@ def generate_launch_description():
         [FindPackageShare("okmr_navigation"), "launch"]
     )
     controls_dir = PathJoinSubstitution([FindPackageShare("okmr_controls"), "launch"])
-    stonefish_dir = PathJoinSubstitution([FindPackageShare("okmr_stonefish"), "launch"])
+    sim_dir = PathJoinSubstitution([FindPackageShare("okmr_sim"), "launch"])
     mapping_dir = PathJoinSubstitution([FindPackageShare("okmr_mapping"), "launch"])
     object_detection_dir = PathJoinSubstitution(
         [FindPackageShare("okmr_object_detection"), "launch"]
@@ -27,7 +27,7 @@ def generate_launch_description():
     )
 
     # Launch file paths
-    sim_launch = PathJoinSubstitution([stonefish_dir, "sim.launch.py"])
+    sim_launch = PathJoinSubstitution([sim_dir, "sim.launch.py"])
     full_control_stack_launch = PathJoinSubstitution(
         [controls_dir, "full_control_stack.launch.py"]
     )
@@ -90,9 +90,6 @@ def generate_launch_description():
             param_file_arg,
             IncludeLaunchDescription(
                 sim_launch,
-                launch_arguments={
-                    "scenario_name": "simple.scn",
-                }.items(),
                 condition=IfCondition(LaunchConfiguration("sim_mode")),
             ),
             IncludeLaunchDescription(full_control_stack_launch),
