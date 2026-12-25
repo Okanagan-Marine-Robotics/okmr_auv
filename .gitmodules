@@ -10,3 +10,7 @@
 [submodule "ros2_ws/src/tune_gui"]
 	path = ros2_ws/src/tune_gui
 	url = https://github.com/Okanagan-Marine-Robotics/tune_gui.git
+[submodule "ros2_ws/src/okmr_sim"]
+	path = ros2_ws/src/okmr_sim
+	url = https://github.com/Okanagan-Marine-Robotics/okmr_sim.git
+	branch = feat/2026-12-02-unity-simulator
