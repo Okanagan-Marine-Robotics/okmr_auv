@@ -13,4 +13,3 @@
 [submodule "ros2_ws/src/okmr_sim"]
 	path = ros2_ws/src/okmr_sim
 	url = https://github.com/Okanagan-Marine-Robotics/okmr_sim.git
-	branch = feat/2026-12-02-unity-simulator
