@@ -7,17 +7,14 @@ from launch.substitutions import PathJoinSubstitution
 
 def generate_launch_description():
     return LaunchDescription([
-        # Launch the Stonefish simulation
+        # Launch the Unity simulation bridge
         IncludeLaunchDescription(
             PathJoinSubstitution([
-                    FindPackageShare('okmr_stonefish'),
+                    FindPackageShare('okmr_sim'),
                     'launch',
                     'sim.launch.py'
 
-            ]),
-            launch_arguments={
-                'scenario_name': 'simple.scn',
-            }.items()
+            ])
         ),
 
         # Launch the full control stack

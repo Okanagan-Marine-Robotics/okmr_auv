@@ -10,17 +10,15 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    scenario = LaunchConfiguration("scenario_name")
     use_bottom = LaunchConfiguration("bottom")
     use_rviz = LaunchConfiguration("rviz")
 
     sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             PathJoinSubstitution(
-                [FindPackageShare("okmr_stonefish"), "launch", "sim.launch.py"]
+                [FindPackageShare("okmr_sim"), "launch", "sim.launch.py"]
             )
-        ),
-        launch_arguments={"scenario_name": scenario}.items(),
+        )
     )
 
     dead_reckoning = Node(
@@ -28,7 +26,7 @@ def generate_launch_description():
         executable="dead_reckoning",
         output="screen",
         remappings=[
-            ("/imu", "/camera1/camera1/imu"),
+            ("/imu", "/ogopogo/front/imu"),
         ],
     )
 
@@ -48,9 +46,9 @@ def generate_launch_description():
             }
         ],
         remappings=[
-            ("/rgb", "/camera1/camera1/image_raw"),
-            ("/depth", "/camera1/camera1/image_depth"),
-            ("/camera_info", "/camera1/camera1/depth_camera_info"),
+            ("/rgb", "/ogopogo/front/color/image_raw"),
+            ("/depth", "/ogopogo/front/depth/image_rect_raw"),
+            ("/camera_info", "/ogopogo/front/depth/camera_info"),
             ("/pointcloud", "/front/pointcloud"),
         ],
     )
@@ -72,9 +70,9 @@ def generate_launch_description():
             }
         ],
         remappings=[
-            ("/rgb", "/camera2/camera2/image_raw"),
-            ("/depth", "/camera2/camera2/image_depth"),
-            ("/camera_info", "/camera2/camera2/depth_camera_info"),
+            ("/rgb", "/ogopogo/bottom/color/image_raw"),
+            ("/depth", "/ogopogo/bottom/depth/image_rect_raw"),
+            ("/camera_info", "/ogopogo/bottom/depth/camera_info"),
             ("/pointcloud", "/bottom/pointcloud"),
         ],
     )
@@ -95,11 +93,6 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
-            DeclareLaunchArgument(
-                "scenario_name",
-                default_value="simple.scn",
-                description="Stonefish scenario file",
-            ),
             DeclareLaunchArgument(
                 "bottom",
                 default_value="false",

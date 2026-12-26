@@ -38,6 +38,8 @@ RUN apt-get update && apt-get install -y \
     libopengl-dev \
     python3-scipy \
     python3-transitions \
+    python3-grpcio \
+    python3-protobuf \
     ccache \
     ros-$ROS_DISTRO-librealsense2 \
     ros-$ROS_DISTRO-pcl-conversions \
